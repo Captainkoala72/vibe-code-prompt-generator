@@ -1,0 +1,81 @@
+import { useState } from 'react';
+import { CheckIcon, CopyIcon, TrashIcon } from './Icons';
+import { copyText, timeAgo } from '../lib/util';
+import type { HistoryItem } from '../types';
+
+interface Props {
+  items: HistoryItem[];
+  onSelect: (item: HistoryItem) => void;
+  onDelete: (id: string) => void;
+}
+
+export default function TicketSpool({ items, onSelect, onDelete }: Props) {
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+
+  async function handleCopy(item: HistoryItem) {
+    const ok = await copyText(item.text);
+    if (ok) {
+      setCopiedId(item.id);
+      window.setTimeout(() => setCopiedId((id) => (id === item.id ? null : id)), 1600);
+    }
+  }
+
+  return (
+    <section className="spool" aria-label="Session history">
+      <div className="spool-head">
+        <h3 className="plate-label">Ticket spool</h3>
+        <span className="mono muted">{items.length}/10 kept</span>
+      </div>
+
+      {items.length === 0 ? (
+        <p className="spool-empty">Printed prompts pile up here — click one to re-load it, or copy and trash from the stub.</p>
+      ) : (
+        <div className="spool-strip" role="list">
+          {items.map((item) => (
+            <article
+              key={item.id}
+              role="listitem"
+              className="ticket"
+              onClick={() => onSelect(item)}
+              title="Load this prompt back onto the receipt"
+            >
+              <span className="ticket-notch left" aria-hidden />
+              <span className="ticket-notch right" aria-hidden />
+              <p className="ticket-no mono">NO. {item.seed ?? '——————'}</p>
+              <h4 className="ticket-title">{item.title}</h4>
+              <p className="ticket-meta mono">
+                {item.model}
+                <br />
+                {item.domain} · {timeAgo(item.ts)}
+              </p>
+              <div className="ticket-actions">
+                <button
+                  type="button"
+                  className="ticket-btn"
+                  aria-label="Copy prompt"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleCopy(item);
+                  }}
+                >
+                  {copiedId === item.id ? <CheckIcon size={13} /> : <CopyIcon size={13} />}
+                </button>
+                <button
+                  type="button"
+                  className="ticket-btn danger"
+                  aria-label="Delete prompt"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    onDelete(item.id);
+                  }}
+                >
+                  <TrashIcon size={13} />
+                </button>
+              </div>
+            </article>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
